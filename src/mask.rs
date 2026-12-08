@@ -62,19 +62,19 @@ where
 fn parse_schema_node(mask: &mut Mask, schema: &Value) {
     // unwrap is safe, because we only recurse for objects, and we validate that the provided json
     // conforms to "json schema" schema (not a typo).
-    if let Some(properties) = schema.as_object().unwrap().get("properties") {
-        if let Some(properties) = properties.as_object() {
-            for (key, child) in properties {
-                let child_object = child.as_object().unwrap().get("type");
+    if let Some(properties) = schema.as_object().unwrap().get("properties")
+        && let Some(properties) = properties.as_object()
+    {
+        for (key, child) in properties {
+            let child_object = child.as_object().unwrap().get("type");
 
-                if child_object.is_some() && child_object.unwrap() == "object" {
-                    let mut child_mask = Mask::default();
-                    parse_schema_node(&mut child_mask, child);
+            if child_object.is_some() && child_object.unwrap() == "object" {
+                let mut child_mask = Mask::default();
+                parse_schema_node(&mut child_mask, child);
 
-                    mask.properties.insert(key.clone(), Some(child_mask));
-                } else {
-                    mask.properties.insert(key.clone(), None);
-                }
+                mask.properties.insert(key.clone(), Some(child_mask));
+            } else {
+                mask.properties.insert(key.clone(), None);
             }
         }
     }
@@ -120,10 +120,10 @@ impl JsonMasker {
         object.retain(|key, value| match mask_node.properties.get(key) {
             None => false,
             Some(mask_child_node) => {
-                if let Some(node) = value.as_object_mut() {
-                    if let Some(mask_child_node) = mask_child_node {
-                        JsonMasker::mask_object(node, mask_child_node)
-                    }
+                if let Some(node) = value.as_object_mut()
+                    && let Some(mask_child_node) = mask_child_node
+                {
+                    JsonMasker::mask_object(node, mask_child_node)
                 }
 
                 true
