@@ -1,6 +1,7 @@
+use std::collections::HashMap;
+
 use jsonschema::JSONSchema;
 use serde_json::{Error, Map, Value};
-use std::collections::HashMap;
 use thiserror::Error;
 
 #[derive(Default)]
@@ -129,10 +130,12 @@ impl JsonMasker {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use serde_json::json;
     use std::str::FromStr;
+
+    use serde_json::json;
     use uuid::{uuid, Uuid};
+
+    use super::*;
 
     fn get_masker(schema: &str) -> JsonMasker {
         JsonMasker::new(Mask::from(&get_valid_schema(schema).unwrap()))
