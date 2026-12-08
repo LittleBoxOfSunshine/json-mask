@@ -1,6 +1,5 @@
 use std::collections::HashMap;
 
-use jsonschema::JSONSchema;
 use serde_json::{Error, Map, Value};
 use thiserror::Error;
 
@@ -21,7 +20,7 @@ pub enum ParseError {
 
 impl ValidJsonSchema {
     pub fn new(schema: Value) -> Result<Self, ParseError> {
-        // JSONSchema will validate that the nested portion of a schema is valid, but if the root
+        // The validator checks that the nested portion of a schema is valid, but if the root
         // isn't then it will accept it anyway. This violates our invariants, so we need to check
         // them explicitly at the root.
         if !schema.is_object()
@@ -33,7 +32,12 @@ impl ValidJsonSchema {
             ));
         }
 
-        match JSONSchema::options().compile(&schema) {
+        let validator = if schema.get("$schema").is_none() {
+            jsonschema::draft7::new(&schema)
+        } else {
+            jsonschema::validator_for(&schema)
+        };
+        match validator {
             Ok(_) => Ok(ValidJsonSchema(schema)),
             Err(error) => Err(ParseError::InvalidJsonSchema(error.to_string())),
         }
@@ -133,7 +137,7 @@ mod tests {
     use std::str::FromStr;
 
     use serde_json::json;
-    use uuid::{uuid, Uuid};
+    use uuid::{Uuid, uuid};
 
     use super::*;
 
@@ -182,6 +186,32 @@ mod tests {
         assert!(get_valid_schema(INVALID_SCHEMA_NULL_TYPE).is_err());
         assert!(get_valid_schema(INVALID_SCHEMA_NULL_PROPERTIES).is_err());
         assert!(get_valid_schema(RANDOM_JSON).is_err());
+    }
+
+    #[test]
+    fn explicit_draft4_is_preserved() {
+        let schema = json!({
+            "$schema": "http://json-schema.org/draft-04/schema#",
+            "type": "object",
+            "properties": {
+                "value": {"type": "number", "minimum": 0, "exclusiveMinimum": true}
+            }
+        });
+
+        assert!(ValidJsonSchema::new(schema).is_ok());
+    }
+
+    #[test]
+    fn schemas_without_a_draft_still_use_draft7() {
+        let schema = json!({
+            "type": "object",
+            "dependencies": {"value": 42}
+        });
+
+        assert!(matches!(
+            ValidJsonSchema::new(schema),
+            Err(ParseError::InvalidJsonSchema(_))
+        ));
     }
 
     #[test]
