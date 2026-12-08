@@ -46,13 +46,7 @@
 //!
 //!   assert_eq!(r#"{"foo":1}"#, serde_json::to_string(&document).unwrap())
 //!   ```
-//!
 
 mod mask;
 
-pub use mask::from_reader;
-pub use mask::from_str;
-pub use mask::JsonMasker;
-pub use mask::Mask;
-pub use mask::ParseError;
-pub use mask::ValidJsonSchema;
+pub use mask::{from_reader, from_str, JsonMasker, Mask, ParseError, ValidJsonSchema};
