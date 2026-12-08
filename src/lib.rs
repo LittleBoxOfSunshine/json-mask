@@ -49,4 +49,4 @@
 
 mod mask;
 
-pub use mask::{from_reader, from_str, JsonMasker, Mask, ParseError, ValidJsonSchema};
+pub use mask::{JsonMasker, Mask, ParseError, ValidJsonSchema, from_reader, from_str};
